@@ -1,0 +1,8 @@
+{
+  "appId": "in.renukatelecom.duemanager",
+  "appName": "RENuka Due Manager",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
