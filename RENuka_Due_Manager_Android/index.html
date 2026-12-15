@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b63">
+<title>RENuka Due Manager</title>
+<style>
+:root{--navy:#123b63;--blue:#1769aa;--bg:#f3f6fa;--red:#c0392b;--green:#16834a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif;color:#172334}
+header{background:linear-gradient(135deg,#123b63,#1976b9);color:white;padding:22px 16px 26px}
+header h1{margin:0;font-size:23px}header p{margin:5px 0 0;color:#dcecff;font-size:13px}
+main{max-width:900px;margin:auto;padding:14px}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:-5px}
+.card,.panel{background:white;border-radius:15px;padding:16px;box-shadow:0 3px 14px #17334d0d}
+.card small{color:#65758a}.amount{font-size:25px;font-weight:800;margin-top:5px}.red{color:var(--red)}.green{color:var(--green)}
+.panel{margin-top:14px}.panel h2{font-size:17px;margin:0 0 12px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input,select,button{font:inherit;border-radius:10px;padding:12px;border:1px solid #d5deea;min-width:0}
+input:focus,select:focus{outline:2px solid #9bc9f0}
+button{border:0;background:var(--blue);color:white;font-weight:700;cursor:pointer}
+button.secondary{background:#e8f1f9;color:var(--navy)}button.danger{background:#fff0ef;color:var(--red)}
+.full{grid-column:1/-1}.voice{display:flex;gap:8px}.voice input{flex:1}
+.hint{font-size:12px;color:#65758a;line-height:1.5;margin:8px 0 0}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar input{flex:1;min-width:150px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:11px 7px;border-bottom:1px solid #edf0f4}th{color:#68778a;font-weight:600}
+.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{padding:7px 9px;font-size:12px}
+.tag{font-size:11px;padding:4px 7px;border-radius:20px;background:#fff0df;color:#92520a}
+.empty{text-align:center;color:#718096;padding:22px}
+.notice{background:#fff7e6;border:1px solid #ffe0a3;padding:11px;border-radius:10px;font-size:13px;line-height:1.5}
+footer{text-align:center;color:#718096;font-size:11px;padding:20px}
+@media(max-width:560px){form{grid-template-columns:1fr}.full{grid-column:auto}table{font-size:12px}th,td{padding:9px 4px}.actions button{padding:6px}}
+
+#authPanel{max-width:520px;margin:18px auto}.auth-grid{display:grid;gap:10px}.statusbar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0}.pill{display:inline-block;padding:5px 10px;border-radius:30px;background:#e8f1f9;color:#123b63;font-size:12px;font-weight:700}.hidden{display:none!important}.dangerText{color:#b42318}.staff-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.staff-grid .full{grid-column:1/-1}
+@media(max-width:560px){.staff-grid{grid-template-columns:1fr}.staff-grid .full{grid-column:auto}}
+</style></head>
+<body>
+<header><h1>RENuka Due Manager</h1><p>বাকি হিসাব • কাস্টমার লেজার • ৫ দিনের রিমাইন্ডার</p><div class="statusbar"><span id="cloudStatus" class="pill">Cloud সংযোগের অপেক্ষায়</span><span id="userStatus"></span><button id="logoutBtn" class="secondary hidden" type="button">লগআউট</button></div></header>
+<main>
+<section class="panel" id="authPanel">
+<h2>🔐 লগইন</h2>
+<div class="auth-grid">
+<input id="loginId" placeholder="Admin: Email / Employee: মোবাইল নম্বর" autocomplete="username">
+<input id="loginPassword" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password">
+<button id="loginBtn" type="button">লগইন করুন</button>
+<p class="hint">মালিক ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করবেন। কর্মচারীরা অ্যাডমিনের দেওয়া মোবাইল নম্বর ও পাসওয়ার্ড ব্যবহার করবেন।</p>
+<div id="authMessage" class="hint" role="status"></div>
+</div>
+</section>
+<div id="appArea" class="hidden">
+<section class="panel hidden" id="staffPanel">
+<h2>👥 কর্মচারী অ্যাকাউন্ট (শুধু Admin)</h2>
+<div class="staff-grid">
+<input id="staffPhone" inputmode="tel" placeholder="কর্মচারীর ১০ সংখ্যার মোবাইল নম্বর">
+<input id="staffPassword" type="password" placeholder="প্রাথমিক পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)">
+<button id="createStaffBtn" class="full" type="button">কর্মচারীর অ্যাকাউন্ট তৈরি করুন</button>
+</div><p class="hint">কর্মচারী লগইন করবেন মোবাইল নম্বর ও এই পাসওয়ার্ড দিয়ে। অ্যাকাউন্ট তৈরি করতে SMS/OTP লাগবে না।</p>
+<div id="staffMessage" class="hint" role="status"></div>
+</section>
+<section class="cards">
+ <div class="card"><small>মোট বাকি টাকা</small><div class="amount red" id="totalDue">₹০</div></div>
+ <div class="card"><small>যাদের কাছে বাকি আছে</small><div class="amount" id="customerCount">০</div></div>
+</section>
+<section class="panel">
+<h2>🎙️ মুখে বলে বাকি এন্ট্রি</h2>
+<div class="voice"><input id="speechText" placeholder="যেমন: রাহুলের ২৫০০ টাকা বাকি রাখো"><button id="micBtn" type="button">🎙️ বলুন</button></div>
+<p class="hint">বাংলায় বলুন: “রাহুলের ২৫০০ টাকা বাকি রাখো”, “সুমন ৫০০ টাকা জমা দিল” অথবা “রাহুলকে কল করো”। কলের আগে নিশ্চিতকরণ আসবে এবং ফোনের ডায়ালার খুলবে। মাইক্রোফোনের সুবিধা ব্রাউজার ও ভাষা-সাপোর্টের উপর নির্ভরশীল।</p>
+</section>
+<section class="panel">
+<h2 id="formTitle">＋ নতুন বাকি যোগ করুন</h2>
+<form id="dueForm">
+<input id="name" placeholder="কাস্টমারের নাম" required>
+<input id="phone" placeholder="মোবাইল নম্বর (ঐচ্ছিক)" inputmode="tel">
+<input id="amount" type="number" min="1" step="0.01" placeholder="টাকার পরিমাণ" required>
+<input id="date" type="date" required>
+<input id="note" class="full" placeholder="বিবরণ (যেমন: মোবাইল / চার্জার)">
+<button class="full" type="submit">বাকি সংরক্ষণ করুন</button>
+</form>
+</section>
+<section class="panel">
+<h2>💰 টাকা জমা নিন</h2>
+<form id="paymentForm">
+<select id="paymentCustomer" class="full" required><option value="">কাস্টমার নির্বাচন করুন</option></select>
+<input id="paymentAmount" type="number" min="1" step="0.01" placeholder="জমা টাকার পরিমাণ" required>
+<button type="submit">জমা হিসাব করুন</button>
+</form>
+</section>
+<section class="panel">
+<h2>🔔 রিমাইন্ডার</h2>
+<div class="notice" id="reminderText">প্রতি ৫ দিন অন্তর বাকি হিসাবের রিমাইন্ডার দেখানো হবে। ব্রাউজারের নোটিফিকেশন চালু করতে নিচের বোতাম চাপুন।</div>
+<div class="toolbar" style="margin-top:10px"><button id="notifyBtn" class="secondary" type="button">নোটিফিকেশন চালু করুন</button><button id="checkBtn" class="secondary" type="button">এখন বাকি দেখুন</button></div>
+<p class="hint">গুরুত্বপূর্ণ: এই প্রাথমিক সংস্করণে নির্ধারিত রিমাইন্ডার অ্যাপ/ব্রাউজার খোলা হলে পরীক্ষা হবে। ফোনে অ্যাপ বন্ধ থাকলেও নির্ভরযোগ্য নির্দিষ্ট সময়ে অ্যালার্ট পেতে পরের ধাপে Android/PWA ও ব্যাকগ্রাউন্ড নোটিফিকেশন সেটআপ করতে হবে।</p>
+</section>
+<section class="panel">
+<h2>📒 কাস্টমার বাকি তালিকা</h2>
+<div class="toolbar"><input id="search" placeholder="নাম বা মোবাইল দিয়ে খুঁজুন"><button class="secondary" id="exportBtn" type="button">CSV ডাউনলোড</button></div>
+<div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>নাম</th><th>মোট বাকি</th><th>শেষ তারিখ</th><th>অবস্থা</th><th>কাজ</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="empty" id="empty">এখনও কোনো বাকি এন্ট্রি নেই।</div>
+</section>
+<footer>RENuka Due Manager • Supabase Cloud Sync</footer>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://darhzydhjjmlqldoaxlx.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_PxRIDRR8Y9PzjW0TYS_N9A_fo4w8rnc';
+const SHOP_ID='9813ce1c-5fe7-4908-a4fa-4fd0b7f41ea0';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const $=id=>document.getElementById(id);
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+const today=()=>new Date().toISOString().slice(0,10);
+let session=null, currentUser=null, membership=null, records=[], editId=null;
+$('date').value=today();
+function status(t,ok=true){$('cloudStatus').textContent=t;$('cloudStatus').style.background=ok?'#e5f5eb':'#fff0ef';$('cloudStatus').style.color=ok?'#16834a':'#b42318'}
+function msg(t,el='authMessage',bad=true){$(el).textContent=t;$(el).className='hint '+(bad?'dangerText':'green')}
+function phoneDigits(v){return String(v||'').replace(/\D/g,'').replace(/^91(?=\d{10}$)/,'')}
+function loginEmail(v){if(String(v).includes('@'))return String(v).trim().toLowerCase();const d=phoneDigits(v);if(d.length!==10)throw new Error('সঠিক ১০ সংখ্যার মোবাইল নম্বর দিন।');return `staff+91${d}@renuka-telecom.example.com`}
+function due(r){return Math.max(0,r.entries.reduce((s,e)=>s+e.due-e.paid,0))}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function loadCloud(){
+ status('Cloud থেকে তথ্য আনা হচ্ছে…');
+ const [cRes,dRes,pRes]=await Promise.all([
+  db.from('customers').select('id,name,phone,notes,created_at').eq('shop_id',SHOP_ID).order('created_at'),
+  db.from('due_records').select('id,customer_id,amount,description,due_date,created_at').eq('shop_id',SHOP_ID).order('due_date'),
+  db.from('due_payments').select('id,due_id,amount,paid_at,note').eq('shop_id',SHOP_ID).order('paid_at')
+ ]);
+ for(const x of [cRes,dRes,pRes])if(x.error)throw x.error;
+ const pays={};for(const p of pRes.data||[]){(pays[p.due_id]??=[]).push(p)}
+ records=(cRes.data||[]).map(c=>({id:c.id,name:c.name,phone:c.phone||'',note:c.notes||'',entries:(dRes.data||[]).filter(d=>d.customer_id===c.id).map(d=>({id:d.id,due:Number(d.amount),paid:(pays[d.id]||[]).reduce((s,p)=>s+Number(p.amount),0),date:d.due_date,note:d.description||''}))}));
+ render();status('Cloud Sync চালু • সর্বশেষ তথ্য');
+}
+async function enterApp(user){
+ currentUser=user;
+ const {data,error}=await db.from('shop_members').select('id,shop_id,user_id,role,phone,is_active').eq('shop_id',SHOP_ID).eq('user_id',user.id).eq('is_active',true).maybeSingle();
+ if(error)throw error;if(!data)throw new Error('এই অ্যাকাউন্টটি RENUKA TELECOM & XEROX-এর সদস্য নয়। Admin-এর সঙ্গে যোগাযোগ করুন।');
+ membership=data;session=(await db.auth.getSession()).data.session;
+ $('authPanel').classList.add('hidden');$('appArea').classList.remove('hidden');$('logoutBtn').classList.remove('hidden');$('userStatus').textContent=(data.role==='admin'?'Admin':'Employee')+' • '+(data.phone||user.email||'');
+ $('staffPanel').classList.toggle('hidden',data.role!=='admin');
+ await loadCloud();
+}
+async function login(){
+ try{msg('লগইন হচ্ছে…','authMessage',false);let email=loginEmail($('loginId').value),password=$('loginPassword').value;if(!password)throw new Error('পাসওয়ার্ড লিখুন।');
+ const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await enterApp(data.user);msg('সফলভাবে লগইন হয়েছে।','authMessage',false);
+ }catch(e){msg(e.message||'লগইন করা যায়নি।');status('লগইন হয়নি',false)}
+}
+$('loginBtn').onclick=login;$('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+$('logoutBtn').onclick=async()=>{await db.auth.signOut();session=null;currentUser=null;membership=null;records=[];$('appArea').classList.add('hidden');$('authPanel').classList.remove('hidden');$('logoutBtn').classList.add('hidden');$('userStatus').textContent='';status('লগআউট হয়েছে');render()};
+$('createStaffBtn').onclick=async()=>{
+ try{msg('অ্যাকাউন্ট তৈরি হচ্ছে…','staffMessage',false);const d=phoneDigits($('staffPhone').value),password=$('staffPassword').value;if(d.length!==10)throw new Error('সঠিক ১০ সংখ্যার মোবাইল নম্বর দিন।');if(password.length<8)throw new Error('পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।');
+ const {data,error}=await db.functions.invoke('create-staff',{body:{phone:'+91'+d,password,shop_id:SHOP_ID}});if(error)throw error;if(data?.error)throw new Error(data.error);msg('কর্মচারীর অ্যাকাউন্ট তৈরি হয়েছে। এখন তিনি মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করতে পারবেন।','staffMessage',false);$('staffPhone').value='';$('staffPassword').value='';
+ }catch(e){msg(e.message||'অ্যাকাউন্ট তৈরি করা যায়নি।','staffMessage',true)}
+};
+function render(){
+ $('totalDue').textContent=money(records.reduce((s,r)=>s+due(r),0));$('customerCount').textContent=records.filter(r=>due(r)>0).length;
+ const q=$('search').value.trim().toLowerCase(),active=records.filter(r=>(r.name+' '+r.phone).toLowerCase().includes(q));
+ $('rows').innerHTML=active.map(r=>`<tr><td><b>${esc(r.name)}</b><br><small>${esc(r.phone||'')}</small></td><td><b>${money(due(r))}</b></td><td>${r.entries.map(e=>e.date).sort().at(-1)||'—'}</td><td>${due(r)>0?'<span class="tag">বাকি আছে</span>':'<span class="green">পরিশোধ</span>'}</td><td><div class="actions">${r.phone?`<button class="secondary" onclick="callCustomer('${r.id}')">📞 কল</button>`:''}<button class="secondary" onclick="editRecord('${r.id}')">এডিট</button>${membership?.role==='admin'?`<button class="danger" onclick="deleteRecord('${r.id}')">মুছুন</button>`:''}</div></td></tr>`).join('');
+ $('empty').style.display=active.length?'none':'block';$('paymentCustomer').innerHTML='<option value="">কাস্টমার নির্বাচন করুন</option>'+records.filter(r=>due(r)>0).map(r=>`<option value="${r.id}">${esc(r.name)} — ${money(due(r))}</option>`).join('');
+}
+async function getOrCreateCustomer(name,phone,note){
+ let query=db.from('customers').select('id,name,phone').eq('shop_id',SHOP_ID).ilike('name',name).limit(1);if(phone)query=query.eq('phone',phone);
+ const {data,error}=await query.maybeSingle();if(error)throw error;if(data)return data;
+ const {data:created,error:ce}=await db.from('customers').insert({shop_id:SHOP_ID,name,phone:phone||null,notes:note||null,created_by:currentUser.id}).select('id,name,phone').single();if(ce)throw ce;return created;
+}
+$('dueForm').addEventListener('submit',async e=>{
+ e.preventDefault();try{const name=$('name').value.trim(),phone=$('phone').value.trim(),amount=Number($('amount').value),note=$('note').value.trim();if(!name||amount<=0)return;
+ let customer;if(editId){const r=records.find(x=>x.id===editId);const {data,error}=await db.from('customers').update({name,phone:phone||null,notes:note||null}).eq('id',r.id).eq('shop_id',SHOP_ID).select('id,name,phone').single();if(error)throw error;customer=data;editId=null;$('formTitle').textContent='＋ নতুন বাকি যোগ করুন'}else customer=await getOrCreateCustomer(name,phone,note);
+ const {data:dueRow,error}=await db.from('due_records').insert({shop_id:SHOP_ID,customer_id:customer.id,amount,description:note||null,due_date:$('date').value,created_by:currentUser.id}).select('id').single();if(error)throw error;
+ await db.from('due_reminders').upsert({shop_id:SHOP_ID,due_id:dueRow.id,enabled:true,interval_days:5,next_reminder_at:new Date(Date.now()+5*86400000).toISOString()},{onConflict:'due_id'});
+ e.target.reset();$('date').value=today();await loadCloud();
+ }catch(err){alert('বাকি সংরক্ষণ হয়নি: '+(err.message||err))}
+});
+window.editRecord=id=>{let r=records.find(x=>x.id===id);if(!r)return;$('name').value=r.name;$('phone').value=r.phone;$('note').value=r.note||'';$('amount').value='';$('date').value=today();editId=id;$('formTitle').textContent='এডিট / নতুন বাকি যোগ';window.scrollTo({top:300,behavior:'smooth'})};
+window.deleteRecord=async id=>{if(membership?.role!=='admin')return alert('শুধু Admin কাস্টমার মুছতে পারবেন।');if(!confirm('এই কাস্টমারের সব হিসাব মুছবেন?'))return;try{const r=records.find(x=>x.id===id);for(const x of r.entries){await db.from('due_payments').delete().eq('due_id',x.id).eq('shop_id',SHOP_ID);await db.from('due_reminders').delete().eq('due_id',x.id).eq('shop_id',SHOP_ID);await db.from('due_records').delete().eq('id',x.id).eq('shop_id',SHOP_ID)}const {error}=await db.from('customers').delete().eq('id',id).eq('shop_id',SHOP_ID);if(error)throw error;await loadCloud()}catch(e){alert('মুছতে সমস্যা: '+e.message)}};
+$('paymentForm').addEventListener('submit',async e=>{e.preventDefault();try{let r=records.find(x=>x.id===$('paymentCustomer').value),a=Number($('paymentAmount').value);if(!r||a<=0)return;if(a>due(r)&&!confirm('জমার পরিমাণ বাকি টাকার চেয়ে বেশি। তবুও যোগ করবেন?'))return;let remaining=a;for(const x of r.entries){let left=x.due-x.paid,take=Math.min(left,remaining);if(take>0){const {error}=await db.from('due_payments').insert({shop_id:SHOP_ID,due_id:x.id,amount:take,received_by:currentUser.id,note:'Customer payment'});if(error)throw error;remaining-=take}if(remaining<=0)break}if(remaining>0)alert(money(remaining)+' টাকা অতিরিক্ত জমা আলাদা ক্রেডিট হিসেবে রাখা হয়নি।');e.target.reset();await loadCloud()}catch(err){alert('জমা সংরক্ষণ হয়নি: '+err.message)}});
+$('search').addEventListener('input',render);
+window.callCustomer=id=>{const r=records.find(x=>x.id===id);if(!r?.phone)return alert('মোবাইল নম্বর সংরক্ষিত নেই।');if(confirm(r.name+'-কে '+r.phone+' নম্বরে কল করবেন?'))location.href='tel:'+r.phone.replace(/[^\d+]/g,'')};
+function parseVoice(t){let m=t.match(/(\d[\d,]*(?:\.\d+)?|[০-৯০-৯,]+)/);let amount=m?Number(m[1].replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/,/g,'')):0;let name=t.replace(/(\d[\d,]*(?:\.\d+)?|[০-৯০-৯,]+)\s*(টাকা)?/g,'').replace(/(এর|নামে|বাকি|রাখো|রাখুন|জমা|দিল|দিয়েছে|টাকা)/g,'').trim();return{name,amount,payment:/জমা|দিল|দিয়েছে/.test(t)}}
+$('micBtn').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return alert('এই ব্রাউজারে বাংলা ভয়েস ইনপুট সমর্থিত নয়। Chrome-এ চেষ্টা করুন অথবা লিখে এন্ট্রি করুন।');const rec=new SR();rec.lang='bn-IN';rec.interimResults=false;rec.onresult=e=>{let t=e.results[0][0].transcript;$('speechText').value=t;const call=t.match(/(.+?)(?:কে)?\s*(?:কল করো|ফোন করো|কল দিন|ফোন দিন)/);if(call){const wanted=call[1].trim().toLowerCase(),r=records.find(x=>x.name.toLowerCase()===wanted||x.name.toLowerCase().includes(wanted));if(r)callCustomer(r.id);else alert('এই নামে কাস্টমার পাওয়া যায়নি।');return}let p=parseVoice(t);if(p.name)$('name').value=p.name;if(p.amount)$('amount').value=p.amount;if(p.payment)alert('জমার কথা শনাক্ত হয়েছে। নিচে কাস্টমার নির্বাচন করে জমা দিন।');else if(p.name&&p.amount){$('date').value=today();$('dueForm').scrollIntoView({behavior:'smooth'})}};rec.onerror=()=>alert('কথা বোঝা যায়নি। আবার চেষ্টা করুন।');rec.start()};
+$('speechText').addEventListener('change',()=>{let p=parseVoice($('speechText').value);if(p.name)$('name').value=p.name;if(p.amount)$('amount').value=p.amount});
+function reminders(force=false){const dueList=records.filter(r=>due(r)>0);$('reminderText').textContent=dueList.length?`এখন ${dueList.length} জনের মোট ${money(dueList.reduce((s,r)=>s+due(r),0))} টাকা বাকি। `+dueList.map(r=>r.name+' '+money(due(r))).join(' • '):'কোনো বাকি টাকা নেই।';if(force&&'Notification'in window&&Notification.permission==='granted')new Notification('RENuka Due Manager',{body:dueList.length+' জনের টাকা বাকি। মোট '+money(dueList.reduce((s,r)=>s+due(r),0))})}
+$('notifyBtn').onclick=async()=>{if(!('Notification'in window))return alert('এই ব্রাউজারে নোটিফিকেশন নেই।');let p=await Notification.requestPermission();alert(p==='granted'?'নোটিফিকেশন অনুমতি চালু হয়েছে।':'নোটিফিকেশন অনুমতি দেওয়া হয়নি।');reminders(true)};$('checkBtn').onclick=()=>reminders(true);
+$('exportBtn').onclick=()=>{let lines=[['নাম','মোবাইল','মোট বাকি'],...records.map(r=>[r.name,r.phone,due(r)])];let csv='\ufeff'+lines.map(a=>a.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='renuka-baki-hisab.csv';a.click();URL.revokeObjectURL(a.href)};
+(async()=>{try{const {data}=await db.auth.getSession();if(data.session)await enterApp(data.session.user);else status('Supabase প্রস্তুত • লগইন করুন')}catch(e){status('Cloud সংযোগে সমস্যা',false);msg(e.message)}})();
+</script></body></html>
